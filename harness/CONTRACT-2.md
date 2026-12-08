@@ -27,13 +27,13 @@
 
 「고친 코드가 닿는 화면」 = 바꿀 코드를 함께 쓰는 다른 화면이다(예: 문제 1에서는 상품 상세의 별점 · 홈의 종류 메뉴).
 
-- 원인:
-- 추천 방법과 이유:
-- 바꿀 파일(이 파일만 수정 스킬이 고친다 — 경로만):
-- 건드리지 않을 파일:
-- 고친 코드가 닿는 화면:
-- 영향 요약(한 문장 — 기능마다의 근거는 아래 「영향 범위」 표):
-- 자세한 분석: `notes/analysis-2.md`
+- 원인: 골드 회원가 규칙(P2)을 화면마다 따로 구현했다. 상세(`shop_views.py:17-19`)와 목록(`member.py:16-18`)은 설정 비율로 정수 계산해 10원 미만을 버리는데, 장바구니(`shop_views.py:70`)는 `price * 0.9`를 10원 단위로 반올림해 3,915가 3,920원이 되고, 주문(`shop_views.py:92`)은 `0.9`를 직접 적었다. 헤더 배너(`header_extra.html:11`)에도 「10%」가 직접 적혀 있어 설정을 바꿔도 따라가지 않는다.
+- 추천 방법과 이유: 회원가 계산을 `catalog/pricing.py` 한 곳으로 모으고 설정 읽기도 거기서만 한다. 뷰 · 템플릿 필터 · 컨텍스트 프로세서 · 배너가 그 값을 받아 보여 준다. 규칙이 한 곳에만 있어야 화면마다 금액이 같고, 설정 한 줄만 바꿔도 다섯 화면이 따라간다(제약 1 · 2). 일반 등급(할인율 0)은 정가를 그대로 돌려준다(P1).
+- 바꿀 파일(이 파일만 수정 스킬이 고친다 — 경로만): catalog/pricing.py · catalog/shop_views.py · catalog/templatetags/member.py · catalog/context_processors.py · templates/partials/header_extra.html
+- 건드리지 않을 파일: bakery/settings.py(할인율 값은 운영팀 몫, 제약 3) · catalog/models.py · catalog/views.py · reservations/ 전체 · 테스트 · harness/의 .py · seed · bakery/diagnostics.py
+- 고친 코드가 닿는 화면: 상품 목록(회원가 칸) · 상품 상세(회원가) · 장바구니(단가 · 줄 금액 · 합계) · 주문 완료(단가 · 주문 금액) · 모든 화면의 헤더 배너
+- 영향 요약(한 문장 — 기능마다의 근거는 아래 「영향 범위」 표): 파일 5개를 바꾸면 목록 · 상세 · 장바구니 · 주문 완료의 골드 회원가와 모든 화면의 헤더 배너 할인율이 영향을 받는다.
+- 자세한 분석: `.claude/plans/eager-giggling-yao.md`(경로 B는 `notes/analysis-2.md`를 만들지 않는다)
 
 ## 지킬 기능 (회귀 테스트: 고치기 전후 모두 통과)
 
